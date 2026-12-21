@@ -28,12 +28,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any
+import warnings
 
 import numpy as np
 from scipy.integrate import quad
 from scipy.optimize import brentq
 
-from .site import DampingCurve, Layer, ModulusReductionCurve, SoilType
+from .site import DampingCurve, Layer, ModulusReductionCurve, SoilType, Layer
 from .units import GRAVITY, KPA_TO_ATM, convert_units
 
 __all__ = ["LayerFactory", "darendeli_soil_type", "menq_soil_type"]
@@ -424,3 +425,110 @@ class LayerFactory:
         self._layers.extend(new_layers)
 
         return new_layers
+
+def Strength_Correct(
+        layer: Layer,
+        strength_target: float,
+        strain_target: float,
+        only_increase: bool = True):
+
+    """
+    Venkataraman and Rathje (2026)
+    
+    A strength correction method that modifies the curvature exponent
+    in a hyperbolic modulus reduction relationship to achieve target
+    shear strength at a target strain while perserving the small-
+    strain characteristics. 
+
+    Parameters
+    ----------
+    layer: pystrata.site.Layer object
+        depth to the water table [m], in the factory's own running-depth
+        coordinate (i.e., 0 corresponds to the depth of the first layer
+        added by this factory instance, not necessarily the ground
+        surface).
+    strength_target: float
+        Target shear strength. 
+    strain_target: float
+        Decimal Value. Target shear strain where target shear strength should be reached. 
+    only_increase: bool, default = True,
+        If True, only correct the curve when its implied strength is 
+    """
+
+    a1 = 0.92
+    
+    Gmax = layer.initial_shear_mod
+
+    assert layer.soil_type.mod_reduc is not None
+
+    strain = layer.soil_type.mod_reduc.strains
+    mod_reduc = layer.soil_type.mod_reduc.values
+
+    ref_strain = np.exp(
+                        np.interp(
+                                  0.5, 
+                                  mod_reduc[::-1], 
+                                  np.log(strain[::-1])
+                                  )
+                        )
+
+    Gratio_target = strength_target / (Gmax * strain_target*0.01)
+
+    if only_increase:
+        # G/Gmax of the existing curve at the target strain (interpolated in log-strain)
+        Gratio_orig = np.interp(
+            np.log(strain_target*0.01),
+            np.log(strain),
+            layer.soil_type.mod_reduc.values,
+        )
+        if Gratio_orig >= Gratio_target:
+            return layer
+
+    a2_calc = np.log(1 / Gratio_target - 1) / np.log(strain_target*0.01 / ref_strain)  # Eq. 7
+
+    if a2_calc <= 1.0:
+        a2 = a2_calc
+        ref_used = ref_strain
+    else:
+        a2 = 1.0
+        ref_strain_c = (strain_target / np.exp(
+            np.log(1 / Gratio_target - 1) / a2
+        ))*0.01  # Eq. 9
+
+        if ref_strain_c < 0.5 * ref_strain:
+            warnings.warn(
+                f"{layer.soil_type.name}: corrected reference strain ({ref_strain_c*100:.4f}%) "
+                f"is less than 50% of the baseline ({ref_strain*100:.4f}%). "
+                "Strength correction skipped; returning the uncorrected curve.",
+                stacklevel=2,
+            )
+
+            return layer
+        else:
+            ref_used = ref_strain_c
+
+    Gratio = np.where(
+        strain <= ref_used,
+        1 / (1 + (strain / ref_used) ** a1),
+        1 / (1 + (strain / ref_used) ** a2),
+    )
+
+    strength_corrected_mod_reduc = ModulusReductionCurve(layer.soil_type.name, 
+                                                        strain, 
+                                                        Gratio)
+
+    strength_corrected_soil_type = SoilType(name=layer.soil_type.name, 
+             unit_wt=layer.soil_type.unit_wt, 
+             mod_reduc=strength_corrected_mod_reduc, 
+             damping=layer.soil_type.damping)
+
+
+    strength_corrected_layer = Layer(
+        soil_type=strength_corrected_soil_type,
+        thickness = layer.thickness,
+        shear_vel = layer.initial_shear_vel,
+        damping_min = layer.damping_min,
+        poissons_ratio = layer.poissons_ratio
+    )
+
+    return strength_corrected_layer
