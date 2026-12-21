@@ -464,9 +464,13 @@ def Strength_Correct(
     strain = layer.soil_type.mod_reduc.strains
     mod_reduc = layer.soil_type.mod_reduc.values
 
-    ref_strain = np.interp(strain,
-                           0.5,
-                           mod_reduc)
+    ref_strain = np.exp(
+                        np.interp(
+                                  0.5, 
+                                  mod_reduc[::-1], 
+                                  np.log(strain[::-1])
+                                  )
+                        )
 
     Gratio_target = strength_target / (Gmax * strain_target*0.01)
 
