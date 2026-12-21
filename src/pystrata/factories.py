@@ -450,7 +450,7 @@ def Strength_Correct(
     strength_target: float
         Target shear strength. 
     strain_target: float
-        Target shear strain where target shear strength should be reached. 
+        Decimal Value. Target shear strain where target shear strength should be reached. 
     only_increase: bool, default = True,
         If True, only correct the curve when its implied strength is 
     """
