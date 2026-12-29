@@ -7,7 +7,7 @@
 [![Code Quality](https://api.codacy.com/project/badge/Grade/6dbbb3a4279744d697b9bfe08af19ded)](https://app.codacy.com/gh/arkottke/pystrata/dashboard)
 [![Test Coverage](https://api.codacy.com/project/badge/Coverage/6dbbb3a4279744d697b9bfe08af19ded)](https://app.codacy.com/gh/arkottke/pystrata/dashboard)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/arkottke/pystrata/blob/main/LICENSE)
-[![DOI](https://zenodo.org/badge/8959678.svg)](https://zenodo.org/badge/latestdoi/8959678)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.1400587.svg)](https://doi.org/10.5281/zenodo.1400587)
 
 Site response analysis implemented in Python.
 
@@ -52,9 +52,11 @@ pyStrata is developed together with:
 
 ## Citation
 
-If you use pyStrata in your research, please cite the software using the
-[DOI](https://zenodo.org/badge/latestdoi/8959678). Key references are listed in
-the [documentation](https://pystrata.readthedocs.io/en/latest/references.html).
+If you use pyStrata in your research, please cite the software using its DOI,
+[10.5281/zenodo.1400587](https://doi.org/10.5281/zenodo.1400587), which resolves
+to the latest release. To cite a specific release, use the DOI listed for that
+version on Zenodo. Key references are listed in the
+[documentation](https://pystrata.readthedocs.io/en/latest/references.html).
 
 ## License
 
