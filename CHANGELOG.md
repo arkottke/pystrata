@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: `TimeSeriesMotion.load_smc_file` took the accelerations of the file, which are
+  in cm/s², as g. They are now converted. Remove a `scale` that was used for this
+  conversion.
+
 ## 0.6.1 (2026-11-17)
 
 - Fixed: `SoilTypeVariation.vary_profile` (`DarendeliVariation`, `SpidVariation`) raised

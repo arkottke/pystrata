@@ -152,11 +152,24 @@ def test_ts_load_smc_file(fname):
 
     assert_allclose(tsm.time_step, 1 / 200.0)
 
+    # The file is in cm/s²
+    assert_equal(tsm.accels.size, 41200)
     assert_allclose(
         [tsm.accels[0], tsm.accels[1], tsm.accels[-1]],
-        [2.3489e-2, -1.6646e-2, 3.4990e-3],
+        np.array([2.3489e-2, -1.6646e-2, 3.4990e-3]) / 980.665,
         rtol=1e-4,
     )
+    # The header of the file gives a peak of 3.91E+1 cm/s²
+    assert_allclose(np.max(np.abs(tsm.accels)), 39.1 / 980.665, rtol=1e-3)
+
+
+def test_ts_load_smc_file_scale():
+    fpath = FPATH_DATA / "2516b_a.smc"
+    tsm = motion.TimeSeriesMotion.load_smc_file(fpath)
+    scaled = motion.TimeSeriesMotion.load_smc_file(fpath, scale=-2.5)
+    # The scale is applied to the motion in g
+    assert_allclose(scaled.accels, -2.5 * tsm.accels)
+    assert_allclose(scaled.pga, 2.5 * 39.1 / 980.665, rtol=1e-3)
 
 
 @pytest.mark.parametrize(

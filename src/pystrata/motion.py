@@ -584,6 +584,8 @@ class TimeSeriesMotion(Motion):
         Format of the time series is provided by:
             https://escweb.wr.usgs.gov/nsmp-data/smcfmt.html
 
+        The accelerations in the file are in cm/s² and are converted to *g*.
+
         Parameters
         ----------
         filename: str
@@ -630,7 +632,8 @@ class TimeSeriesMotion(Motion):
                 lines,
             )
         )
-        accels *= scale
+        # Convert from cm/s² to g
+        accels *= scale / (100 * GRAVITY)
 
         return TimeSeriesMotion(filename, description, time_step, accels)
 
